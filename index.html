@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGNO Hesaplayıcı</title>
+<style>
+:root{--ac:#1d4ed8;--bg:#f4f6fb;--tx:#0f172a}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--tx:#e2e8f0}}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx);max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem}.row{display:grid;grid-template-columns:1fr 90px 90px 40px;gap:8px;margin:6px 0}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #94a3b8;background:transparent;color:inherit;min-width:0}
+button{cursor:pointer}.primary{background:var(--ac);color:#fff;border:0}
+.res{display:flex;gap:12px;margin:16px 0}.card{flex:1;padding:14px;border-radius:12px;background:var(--ac);color:#fff}
+.card b{display:block;font-size:2rem}label{display:block;margin:8px 0 2px;font-size:.9rem}
+.prev{display:grid;grid-template-columns:1fr 1fr;gap:8px}small{opacity:.7}
+</style></head><body>
+<h1>AGNO Hesaplayıcı</h1>
+<div class="prev"><div><label for="pg">Önceki genel ortalama</label><input id="pg" type="number" step="0.01" min="0" max="4" value="0"></div>
+<div><label for="pc">Önceki toplam kredi</label><input id="pc" type="number" min="0" value="0"></div></div>
+<label>Bu dönemin dersleri</label><div id="rows"></div>
+<button id="add">+ Ders ekle</button>
+<div class="res"><div class="card">Dönem<b id="sem">0.00</b></div><div class="card">Genel (AGNO)<b id="cum">0.00</b></div></div>
+<small>4'lük sistem: AA 4,0 · BA 3,5 · BB 3,0 · CB 2,5 · CC 2,0 · DC 1,5 · DD 1,0 · FD 0,5 · FF 0. Üniversitene göre değişebilir. Veriler yalnızca bu tarayıcıda saklanır.</small>
+<script type="module">
+import { GRADES, gpa } from './agno.js';
+const $ = (id) => document.getElementById(id), rows = $('rows');
+const save = () => localStorage.setItem('agno', JSON.stringify({ pg: $('pg').value, pc: $('pc').value,
+  courses: [...rows.children].map((r) => ({ name: r.children[0].value, credit: r.children[1].value, grade: r.children[2].value })) }));
+function calc() {
+  const courses = [...rows.children].map((r) => ({ credit: +r.children[1].value, grade: r.children[2].value }));
+  const r = gpa(courses, { gpa: +$('pg').value, credits: +$('pc').value });
+  $('sem').textContent = r.semester.toFixed(2); $('cum').textContent = r.cumulative.toFixed(2); save();
+}
+function addRow(c = {}) {
+  const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = `<input placeholder="Ders adı" aria-label="Ders adı"><input type="number" min="0" step="0.5" placeholder="Kredi" aria-label="Kredi"><select aria-label="Harf notu">${Object.keys(GRADES).map((g) => `<option>${g}</option>`).join('')}</select><button aria-label="Dersi sil">✕</button>`;
+  d.children[0].value = c.name || ''; d.children[1].value = c.credit || ''; d.children[2].value = c.grade || 'AA';
+  d.oninput = calc; d.children[3].onclick = () => { d.remove(); calc(); }; rows.append(d);
+}
+const s = JSON.parse(localStorage.getItem('agno') || 'null');
+if (s) { $('pg').value = s.pg; $('pc').value = s.pc; s.courses.forEach(addRow); } else addRow();
+$('add').onclick = () => addRow(); $('pg').oninput = $('pc').oninput = calc; calc();
+</script></body></html>
